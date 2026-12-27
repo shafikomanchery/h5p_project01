@@ -36,6 +36,104 @@
     return learnerEmail();
   }
 
+  function postSetFinished(setFinishedUrl, payload) {
+    const body = new URLSearchParams();
+    Object.entries(payload).forEach(([key, value]) => {
+      body.set(key, String(value));
+    });
+    return fetch(setFinishedUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    });
+  }
+
+  function scoresFromXapiEvent(event) {
+    let score = null;
+    let maxScore = null;
+    if (typeof event.getScore === "function") score = event.getScore();
+    if (typeof event.getMaxScore === "function") maxScore = event.getMaxScore();
+    const statement = event?.data?.statement;
+    const raw = statement?.result?.score?.raw;
+    const max = statement?.result?.score?.max;
+    if (score == null && raw != null) score = Number(raw);
+    if (maxScore == null && max != null) maxScore = Number(max);
+    if (Number.isNaN(score)) score = null;
+    if (Number.isNaN(maxScore)) maxScore = null;
+    return { score, maxScore };
+  }
+
+  function h5pRuntime() {
+    const iframe = document.querySelector(
+      "#h5p-container iframe.h5p-iframe, #h5p-container .h5p-iframe",
+    );
+    const framed = iframe instanceof HTMLIFrameElement
+      ? iframe.contentWindow?.H5P
+      : null;
+    return framed || window.H5P;
+  }
+
+  function bindTracking(finishMeta, courseSlug) {
+    let progressMarked = false;
+    let finishedPosted = false;
+
+    const attach = () => {
+      const dispatcher = h5pRuntime()?.externalDispatcher;
+      if (!dispatcher) {
+        window.setTimeout(attach, 50);
+        return;
+      }
+
+      dispatcher.on("xAPI", (event) => {
+        const verb = event.getVerb?.() || "";
+        const verbId = event?.data?.statement?.verb?.id || "";
+        const isCompleted =
+          verb === "completed" || verbId.endsWith("/completed");
+
+        if (!progressMarked && !isCompleted) {
+          progressMarked = true;
+          window.LearningApi.markAssignmentProgress(courseSlug);
+        }
+
+        if (isCompleted && !finishedPosted && finishMeta?.setFinishedUrl) {
+          finishedPosted = true;
+          const { score, maxScore } = scoresFromXapiEvent(event);
+          if (score != null && maxScore != null) {
+            const contentId =
+              event?.data?.statement?.object?.definition?.extensions?.[
+                "http://h5p.org/x-api/h5p-local-content-id"
+              ] ?? 0;
+            const now = Math.floor(Date.now() / 1000);
+            postSetFinished(finishMeta.setFinishedUrl, {
+              contentId,
+              score,
+              maxScore,
+              opened: now,
+              finished: now,
+            }).catch((err) => console.warn("setFinished failed", err));
+          }
+
+          if (finishMeta.token) {
+            const base = window.LearningAuth.functionsBaseUrl();
+            fetch(
+              `${base}/xapi-ingest?token=${encodeURIComponent(finishMeta.token)}`,
+              {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  apikey: window.LearningTrackingConfig.supabaseAnonKey,
+                },
+                body: JSON.stringify(event.data?.statement ?? event.data),
+              },
+            ).catch((err) => console.warn("xAPI ingest failed", err));
+          }
+        }
+      });
+    };
+
+    attach();
+  }
+
   async function startPlayer() {
     if (!courseSlug) {
       console.error("h5p-bridge.js requires data-course-slug");
@@ -56,7 +154,7 @@
 
     const mail = await resolveActorEmail();
     if (!mail) {
-      setStatus("Enter your email on the previous page to continue.");
+      setStatus("Enter your email on the home page to continue.");
       return;
     }
 
@@ -96,59 +194,19 @@
       return;
     }
 
-    const displayName = mail.split("@")[0];
-    const functionsBase = window.LearningAuth.functionsBaseUrl();
-    // H5P calls getUserData when `user` is set; it requires contentUserDataUrl or it throws.
-    const contentUserDataUrl =
-      `${functionsBase}/content-user-data?contentId=:contentId&dataType=:dataType&subContentId=:subContentId`;
+    container.style.minHeight = "min(70vh, 40rem)";
 
     try {
+      // Match pre-tracking player options: no user/id/ajax — those break standalone init.
       await new window.H5PStandalone.H5P(container, {
         h5pJsonPath: course.h5pJsonPath,
         frameJs: h5pCdn("frame.bundle.js"),
         frameCss: h5pCdn("styles/h5p.css"),
-        id: courseSlug,
-        user: { name: displayName, mail },
-        postUserStatistics: true,
-        saveFreq: false,
-        ajax: {
-          setFinishedUrl: finishMeta.setFinishedUrl,
-          contentUserDataUrl,
-        },
+        embedType: "div",
       });
 
       hideStatus();
-      let progressMarked = false;
-
-      if (window.H5P?.externalDispatcher) {
-        window.H5P.externalDispatcher.on("xAPI", (event) => {
-          const verb = event.getVerb?.() || "";
-          const verbId = event?.data?.statement?.verb?.id || "";
-          const isCompleted =
-            verb === "completed" ||
-            verbId.endsWith("/completed");
-
-          if (!progressMarked && !isCompleted) {
-            progressMarked = true;
-            window.LearningApi.markAssignmentProgress(courseSlug);
-          }
-
-          if (isCompleted && finishMeta.token) {
-            const base = window.LearningAuth.functionsBaseUrl();
-            fetch(
-              `${base}/xapi-ingest?token=${encodeURIComponent(finishMeta.token)}`,
-              {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  apikey: window.LearningTrackingConfig.supabaseAnonKey,
-                },
-                body: JSON.stringify(event.data?.statement ?? event.data),
-              },
-            ).catch((err) => console.warn("xAPI ingest failed", err));
-          }
-        });
-      }
+      bindTracking(finishMeta, courseSlug);
     } catch (error) {
       setStatus("The lesson could not load. Try refreshing the page.");
       console.error("H5P player failed to load:", error);
