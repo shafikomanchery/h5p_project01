@@ -50,6 +50,11 @@ export async function createLearnerSessionToken(
   return `${data}.${sig}`;
 }
 
+/** Learner tokens are `{base64url(json)}.{hmac}` — not a 3-part JWT (but payload often starts with `eyJ`). */
+export function isLearnerSessionTokenShape(token: string): boolean {
+  return token.split(".").length === 2;
+}
+
 export async function verifyLearnerSessionToken(
   token: string,
 ): Promise<LearnerTokenPayload | null> {
@@ -79,7 +84,7 @@ export function learnerTokenFromAuthHeader(
 ): Promise<LearnerTokenPayload | null> {
   const auth = req.headers.get("Authorization");
   if (!auth?.startsWith("Bearer ")) return Promise.resolve(null);
-  const token = auth.slice(7);
-  if (token.startsWith("eyJ")) return Promise.resolve(null);
+  const token = auth.slice(7).trim();
+  if (!isLearnerSessionTokenShape(token)) return Promise.resolve(null);
   return verifyLearnerSessionToken(token);
 }

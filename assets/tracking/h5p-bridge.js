@@ -64,10 +64,13 @@
     try {
       const access = await window.LearningApi.checkAccess(courseSlug);
       if (!access.ok || !access.body.allowed) {
+        const reason = access.body.reason;
         setStatus(
-          access.body.reason === "not_assigned"
+          reason === "not_assigned"
             ? "You are not assigned to this lesson. Contact your teacher."
-            : "You do not have access to this lesson.",
+            : reason === "unauthenticated"
+              ? "Session expired. Go to the home page and enter your email again."
+              : "You do not have access to this lesson.",
         );
         return;
       }
