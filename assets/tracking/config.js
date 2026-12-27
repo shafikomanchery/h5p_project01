@@ -7,4 +7,5 @@ window.LearningTrackingConfig = {
   supabaseAnonKey: "sb_publishable_klRlodjAQDdk6zzcsiyM0Q_yyr5ZAPk",
   requireAssignment: true,
   h5pVersion: "3.8.0",
+  learnerSessionHours: 8,
 };

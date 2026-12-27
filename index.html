@@ -115,6 +115,7 @@
       .subject-tile:focus-visible .tile-picture { transform: none; }
     }
   </style>
+  <link rel="stylesheet" href="./assets/tracking/gate.css">
 </head>
 
 <body>
@@ -122,9 +123,9 @@
     <h1 class="school-name">Online Cambridge School</h1>
     <p class="school-level">IGCSE</p>
     <p class="site-links">
-      <a href="./login.html">Sign in</a>
-      <a href="./dashboard.html">Reports</a>
-      <a href="./assign.html">Assign learners</a>
+      <a href="./admin-login.html">Admin login</a>
+      <a href="./dashboard.html" data-admin-nav class="admin-nav-hidden">Reports</a>
+      <a href="./assign.html" data-admin-nav class="admin-nav-hidden">Assign learners</a>
     </p>
   </header>
 
@@ -334,5 +335,12 @@
 
     </nav>
   </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./assets/tracking/config.js"></script>
+  <script src="./assets/tracking/auth.js"></script>
+  <script src="./assets/tracking/api.js"></script>
+  <script src="./assets/tracking/gate.js"></script>
+  <script src="./assets/tracking/gate-init.js"></script>
 </body>
 </html>

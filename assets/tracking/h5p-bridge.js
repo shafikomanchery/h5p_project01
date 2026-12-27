@@ -23,30 +23,20 @@
     return `https://cdn.jsdelivr.net/npm/h5p-standalone@${v}/dist/${file}`;
   }
 
-  async function markInProgress(courseSlug, profile) {
-    try {
-      const client = window.LearningAuth.getClient();
-      const { data: course } = await client
-        .from("courses")
-        .select("id")
-        .eq("slug", courseSlug)
-        .maybeSingle();
-      if (!course?.id) return;
-
-      await client
-        .from("course_assignments")
-        .update({ status: "in_progress" })
-        .eq("course_id", course.id)
-        .eq("status", "assigned")
-        .or(
-          `user_id.eq.${profile.id},email.eq.${profile.email}`,
-        );
-    } catch (e) {
-      console.warn("Could not mark in progress", e);
-    }
+  function learnerEmail() {
+    return window.LearningAuth.getLearnerEmail();
   }
 
-  document.addEventListener("DOMContentLoaded", async () => {
+  async function resolveActorEmail() {
+    const admin = await window.LearningAuth.isAdminSession();
+    if (admin) {
+      const profile = await window.LearningAuth.getProfile();
+      return profile?.email ?? null;
+    }
+    return learnerEmail();
+  }
+
+  async function startPlayer() {
     if (!courseSlug) {
       console.error("h5p-bridge.js requires data-course-slug");
       return;
@@ -58,7 +48,17 @@
       return;
     }
 
-    await window.LearningAuth.requireSession();
+    const mode = sessionStorage.getItem("learning_gate_mode");
+    if (mode === "none" || mode === "admin_pending") {
+      setStatus("You do not have access to this lesson.");
+      return;
+    }
+
+    const mail = await resolveActorEmail();
+    if (!mail) {
+      setStatus("Enter your email on the previous page to continue.");
+      return;
+    }
 
     setStatus("Checking access…");
     try {
@@ -74,13 +74,6 @@
     } catch (e) {
       setStatus("Could not verify access. Try again later.");
       console.error(e);
-      return;
-    }
-
-    const profile = await window.LearningAuth.getProfile();
-    const user = await window.LearningAuth.getUser();
-    if (!profile || !user?.email) {
-      setStatus("Please sign in to continue.");
       return;
     }
 
@@ -100,7 +93,7 @@
       return;
     }
 
-    const displayName = profile.display_name || profile.email.split("@")[0];
+    const displayName = mail.split("@")[0];
 
     try {
       await new window.H5PStandalone.H5P(container, {
@@ -108,7 +101,7 @@
         frameJs: h5pCdn("frame.bundle.js"),
         frameCss: h5pCdn("styles/h5p.css"),
         id: courseSlug,
-        user: { name: displayName, mail: user.email },
+        user: { name: displayName, mail },
         postUserStatistics: true,
         ajax: {
           setFinishedUrl: finishMeta.setFinishedUrl,
@@ -128,7 +121,7 @@
 
           if (!progressMarked && !isCompleted) {
             progressMarked = true;
-            markInProgress(courseSlug, profile);
+            window.LearningApi.markAssignmentProgress(courseSlug);
           }
 
           if (isCompleted && finishMeta.token) {
@@ -151,5 +144,21 @@
       setStatus("The lesson could not load. Try refreshing the page.");
       console.error("H5P player failed to load:", error);
     }
-  });
+  }
+
+  async function boot() {
+    if (!window.LearningGate?.ensureSessionOrRedirect) {
+      await startPlayer();
+      return;
+    }
+    const actor = await window.LearningGate.ensureSessionOrRedirect();
+    if (!actor) return;
+    await startPlayer();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
 })();

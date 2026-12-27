@@ -1,6 +1,6 @@
 import { jsonResponse, optionsResponse } from "../_shared/cors.ts";
 import { verifyFinishToken } from "../_shared/finish-token.ts";
-import { serviceClient } from "../_shared/supabase.ts";
+import { upsertAttempt } from "../_shared/attempts.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return optionsResponse();
@@ -37,34 +37,22 @@ Deno.serve(async (req) => {
   if (isCompleted && result) {
     const score = Number(result.score?.raw ?? 0);
     const maxScore = Number(result.score?.max ?? 0);
-    const supabase = serviceClient();
-    await supabase.from("course_attempts").upsert(
-      {
-        user_id: payload.sub,
+    try {
+      await upsertAttempt({
         course_id: payload.course_id,
-        score: Number.isNaN(score) ? null : score,
-        max_score: Number.isNaN(maxScore) ? null : maxScore,
+        score: Number.isNaN(score) ? 0 : score,
+        max_score: Number.isNaN(maxScore) ? 0 : maxScore,
         completed: Boolean(result.completion ?? true),
         success: result.success ?? null,
+        opened_at: null,
         finished_at: new Date().toISOString(),
         raw_xapi: statement,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "user_id,course_id" },
-    );
-
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("email")
-      .eq("id", payload.sub)
-      .maybeSingle();
-
-    if (profile?.email) {
-      await supabase
-        .from("course_assignments")
-        .update({ status: "completed" })
-        .eq("course_id", payload.course_id)
-        .or(`user_id.eq.${payload.sub},email.eq.${profile.email}`);
+        email: payload.email,
+        sub: payload.sub,
+      });
+    } catch (e) {
+      console.error(e);
+      return jsonResponse({ error: "Save failed" }, 500);
     }
   }
 

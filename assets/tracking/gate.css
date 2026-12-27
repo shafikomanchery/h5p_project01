@@ -1,0 +1,101 @@
+.learning-gate-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: rgb(20 28 45 / 55%);
+  backdrop-filter: blur(4px);
+}
+
+.learning-gate-card {
+  width: min(24rem, 100%);
+  padding: 1.5rem;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 20px 50px rgb(0 0 0 / 20%);
+}
+
+.learning-gate-card h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.35rem;
+}
+
+.learning-gate-card p {
+  margin: 0 0 1rem;
+  color: #465571;
+  font-size: 0.95rem;
+}
+
+.learning-gate-card input {
+  width: 100%;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #d9e2ef;
+  border-radius: 0.5rem;
+  font: inherit;
+}
+
+.learning-gate-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.learning-gate-actions button,
+.learning-gate-actions a.learning-gate-btn {
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #2345a5;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  font: inherit;
+}
+
+.learning-gate-actions a.learning-gate-btn.secondary {
+  background: #e8eeff;
+  color: #2345a5;
+}
+
+.learning-gate-error {
+  margin-top: 0.75rem;
+  color: #b42318;
+  font-size: 0.9rem;
+}
+
+body.learning-gate-locked main {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+body.learning-gate-empty main {
+  visibility: visible;
+  pointer-events: none;
+}
+
+body.learning-gate-empty main > * {
+  display: none !important;
+}
+
+body.learning-gate-empty main .learning-empty-notice {
+  display: block !important;
+  pointer-events: auto;
+  padding: 3rem 1rem;
+  text-align: center;
+  color: #465571;
+}
+
+.admin-nav-hidden {
+  display: none !important;
+}
+
+body.learning-role-learner .physics-catalog-static,
+body.learning-role-none .physics-catalog-static,
+body.learning-role-admin-pending .physics-catalog-static {
+  display: none;
+}

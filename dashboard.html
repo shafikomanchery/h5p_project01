@@ -55,16 +55,6 @@
   <script src="./assets/tracking/auth.js"></script>
   <script src="./assets/tracking/api.js"></script>
   <script>
-    async function requireReporter() {
-      await window.LearningAuth.requireSession("./dashboard.html");
-      const profile = await window.LearningAuth.getProfile();
-      if (!profile || (profile.role !== "reporter" && profile.role !== "admin")) {
-        window.location.href = "./login.html?redirect=" +
-          encodeURIComponent("./dashboard.html");
-        return null;
-      }
-      return profile;
-    }
 
     function formatScore(row) {
       if (row.score == null || row.max_score == null) return "—";
@@ -73,12 +63,13 @@
 
     document.getElementById("sign-out").addEventListener("click", async () => {
       await window.LearningAuth.signOut();
-      window.location.href = "./login.html";
+      window.location.href = "./admin-login.html";
     });
 
     (async () => {
-      const profile = await requireReporter();
-      if (!profile) return;
+      const session = await window.LearningAuth.requireAdminSession("./dashboard.html");
+      if (!session) return;
+      const profile = await window.LearningAuth.getProfile();
 
       document.getElementById("user-line").textContent =
         `Signed in as ${profile.email} (${profile.role})`;

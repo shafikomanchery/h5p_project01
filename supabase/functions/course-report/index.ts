@@ -45,37 +45,31 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: "Failed to load assignments" }, 500);
   }
 
-  const userIds = (assignments ?? [])
-    .map((a) => a.user_id)
-    .filter((id): id is string => Boolean(id));
+  const { data: attemptRows, error: attemptErr } = await supabase
+    .from("course_attempts")
+    .select("user_id, email, score, max_score, completed, success, finished_at")
+    .eq("course_id", course.id);
 
-  let attempts: Array<{
-    user_id: string;
-    score: number | null;
-    max_score: number | null;
-    completed: boolean;
-    success: boolean | null;
-    finished_at: string | null;
-  }> = [];
-
-  if (userIds.length > 0) {
-    const { data: attemptRows, error: attemptErr } = await supabase
-      .from("course_attempts")
-      .select("user_id, score, max_score, completed, success, finished_at")
-      .eq("course_id", course.id)
-      .in("user_id", userIds);
-
-    if (attemptErr) {
-      console.error(attemptErr);
-      return jsonResponse({ error: "Failed to load attempts" }, 500);
-    }
-    attempts = attemptRows ?? [];
+  if (attemptErr) {
+    console.error(attemptErr);
+    return jsonResponse({ error: "Failed to load attempts" }, 500);
   }
 
-  const attemptByUser = new Map(attempts.map((a) => [a.user_id, a]));
+  const attemptByUser = new Map(
+    (attemptRows ?? [])
+      .filter((a) => a.user_id)
+      .map((a) => [a.user_id as string, a]),
+  );
+  const attemptByEmail = new Map(
+    (attemptRows ?? [])
+      .filter((a) => a.email)
+      .map((a) => [a.email as string, a]),
+  );
 
   const rows = (assignments ?? []).map((a) => {
-    const attempt = a.user_id ? attemptByUser.get(a.user_id) : undefined;
+    const attempt = a.user_id
+      ? attemptByUser.get(a.user_id)
+      : attemptByEmail.get(a.email);
     return {
       assignment_id: a.id,
       email: a.email,

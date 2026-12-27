@@ -1,10 +1,9 @@
 import { jsonResponse, optionsResponse } from "../_shared/cors.ts";
 import { createFinishToken } from "../_shared/finish-token.ts";
-import {
-  getProfile,
-  learnerHasAssignment,
-} from "../_shared/authz.ts";
-import { serviceClient, userFromRequest } from "../_shared/supabase.ts";
+import { getProfile, learnerHasAssignment } from "../_shared/authz.ts";
+import { emailAssignedToCourse } from "../_shared/assignments.ts";
+import { serviceClient } from "../_shared/supabase.ts";
+import { resolveActor } from "../_shared/request-auth.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return optionsResponse();
@@ -12,8 +11,8 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: "Method not allowed" }, 405);
   }
 
-  const user = await userFromRequest(req);
-  if (!user?.email) {
+  const actor = await resolveActor(req);
+  if (!actor) {
     return jsonResponse({ error: "Unauthorized" }, 401);
   }
 
@@ -44,20 +43,30 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: "Course not found" }, 404);
   }
 
-  const profile = await getProfile(user.id);
-  if (!profile) {
-    return jsonResponse({ error: "Profile not found" }, 403);
-  }
-
   const requireAssignment = Deno.env.get("REQUIRE_ASSIGNMENT") !== "false";
-  const isStaff = profile.role === "reporter" || profile.role === "admin";
+  let email = actor.email;
+  let sub: string | undefined;
 
-  if (requireAssignment && !isStaff) {
-    const allowed = await learnerHasAssignment(
-      user.id,
-      profile.email,
-      course.id,
-    );
+  if (actor.kind === "admin") {
+    const profile = await getProfile(actor.user.id);
+    if (!profile) {
+      return jsonResponse({ error: "Profile not found" }, 403);
+    }
+    email = profile.email;
+    sub = actor.user.id;
+    const isStaff = profile.role === "reporter" || profile.role === "admin";
+    if (requireAssignment && !isStaff) {
+      const allowed = await learnerHasAssignment(
+        actor.user.id,
+        profile.email,
+        course.id,
+      );
+      if (!allowed) {
+        return jsonResponse({ error: "Not assigned to this course" }, 403);
+      }
+    }
+  } else if (requireAssignment) {
+    const allowed = await emailAssignedToCourse(actor.email, course.id);
     if (!allowed) {
       return jsonResponse({ error: "Not assigned to this course" }, 403);
     }
@@ -67,7 +76,8 @@ Deno.serve(async (req) => {
 
   try {
     const token = await createFinishToken({
-      sub: user.id,
+      email,
+      sub,
       course_id: course.id,
       course_slug: course.slug,
     });

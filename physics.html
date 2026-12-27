@@ -141,7 +141,9 @@
       color: var(--accent);
       margin-right: 1rem;
     }
+    .physics-catalog-static { /* hidden for learners via gate.css */ }
   </style>
+  <link rel="stylesheet" href="./assets/tracking/gate.css">
 </head>
 
 <body>
@@ -150,9 +152,10 @@
       <strong class="school-name">Online Cambridge School</strong>
       <span class="school-level">IGCSE</span>
       <p class="site-links">
-        <a href="./login.html">Sign in</a>
-        <a href="./dashboard.html">Reports</a>
-        <a href="./assign.html">Assign learners</a>
+        <a href="./admin-login.html">Admin login</a>
+        <a href="./dashboard.html" data-admin-nav class="admin-nav-hidden">Reports</a>
+        <a href="./assign.html" data-admin-nav class="admin-nav-hidden">Assign learners</a>
+        <a href="#" id="sign-out-link" data-admin-nav class="admin-nav-hidden">Sign out</a>
       </p>
     </div>
   </header>
@@ -177,7 +180,12 @@
     <a class="back-link" href="./index.html">&larr; All subjects</a>
     <h1>IGCSE Physics </h1>
 
-    <section class="chapter" aria-labelledby="chapter-1">
+    <section class="chapter" aria-labelledby="my-courses">
+      <h2 id="my-courses">Your assigned courses</h2>
+      <ul class="topic-list" id="assigned-topic-list"></ul>
+    </section>
+
+    <section class="chapter physics-catalog-static" aria-labelledby="chapter-1">
       <p class="chapter-number">Chapter 1</p>
       <h2 id="chapter-1">Motion, Forces and Energy</h2>
 
@@ -226,7 +234,7 @@
       </ul>
     </section>
 
-    <section class="chapter" aria-labelledby="chapter-2">
+    <section class="chapter physics-catalog-static" aria-labelledby="chapter-2">
       <p class="chapter-number">Chapter 2</p>
       <h2 id="chapter-2">Thermal Physics</h2>
 
@@ -248,7 +256,7 @@
       </ul>
     </section>
 
-    <section class="chapter" aria-labelledby="chapter-3">
+    <section class="chapter physics-catalog-static" aria-labelledby="chapter-3">
       <p class="chapter-number">Chapter 3</p>
       <h2 id="chapter-3">Waves</h2>
 
@@ -277,7 +285,7 @@
       </ul>
     </section>
 
-    <section class="chapter" aria-labelledby="chapter-4">
+    <section class="chapter physics-catalog-static" aria-labelledby="chapter-4">
       <p class="chapter-number">Chapter 4</p>
       <h2 id="chapter-4">Electricity and Magnetism</h2>
 
@@ -313,7 +321,7 @@
       </ul>
     </section>
 
-    <section class="chapter" aria-labelledby="chapter-5">
+    <section class="chapter physics-catalog-static" aria-labelledby="chapter-5">
       <p class="chapter-number">Chapter 5</p>
       <h2 id="chapter-5">Nuclear Physics</h2>
 
@@ -328,7 +336,7 @@
       </ul>
     </section>
 
-    <section class="chapter" aria-labelledby="chapter-6">
+    <section class="chapter physics-catalog-static" aria-labelledby="chapter-6">
       <p class="chapter-number">Chapter 6</p>
       <h2 id="chapter-6">Solar System and Universe</h2>
 
@@ -343,5 +351,21 @@
       </ul>
     </section>
   </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./assets/tracking/config.js"></script>
+  <script src="./assets/tracking/auth.js"></script>
+  <script src="./assets/tracking/api.js"></script>
+  <script src="./assets/tracking/gate.js"></script>
+  <script src="./assets/tracking/physics-assignments.js"></script>
+  <script src="./assets/tracking/session-guard.js"></script>
+  <script>
+    document.getElementById("sign-out-link")?.addEventListener("click", async (e) => {
+      e.preventDefault();
+      await window.LearningAuth.signOut();
+      sessionStorage.removeItem("learning_gate_mode");
+      window.location.reload();
+    });
+  </script>
 </body>
 </html>

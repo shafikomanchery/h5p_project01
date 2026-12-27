@@ -1,9 +1,8 @@
 import { jsonResponse, optionsResponse } from "../_shared/cors.ts";
-import {
-  getProfile,
-  learnerHasAssignment,
-} from "../_shared/authz.ts";
-import { serviceClient, userFromRequest } from "../_shared/supabase.ts";
+import { getProfile, learnerHasAssignment } from "../_shared/authz.ts";
+import { emailAssignedToCourse } from "../_shared/assignments.ts";
+import { serviceClient } from "../_shared/supabase.ts";
+import { resolveActor } from "../_shared/request-auth.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return optionsResponse();
@@ -11,8 +10,8 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: "Method not allowed" }, 405);
   }
 
-  const user = await userFromRequest(req);
-  if (!user) {
+  const actor = await resolveActor(req);
+  if (!actor) {
     return jsonResponse({ allowed: false, reason: "unauthenticated" }, 401);
   }
 
@@ -32,35 +31,37 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: "Course not found" }, 404);
   }
 
-  const profile = await getProfile(user.id);
-  if (!profile) {
-    return jsonResponse({ allowed: false, reason: "no_profile" }, 403);
-  }
-
-  if (profile.role === "reporter" || profile.role === "admin") {
-    return jsonResponse({
-      allowed: true,
-      course,
-      role: profile.role,
-      staff_preview: true,
-    });
+  if (actor.kind === "admin") {
+    const profile = await getProfile(actor.user.id);
+    if (!profile) {
+      return jsonResponse({ allowed: false, reason: "no_profile" }, 403);
+    }
+    if (profile.role === "reporter" || profile.role === "admin") {
+      return jsonResponse({
+        allowed: true,
+        course,
+        role: profile.role,
+        staff_preview: true,
+      });
+    }
   }
 
   const requireAssignment = Deno.env.get("REQUIRE_ASSIGNMENT") !== "false";
   if (!requireAssignment) {
-    return jsonResponse({ allowed: true, course, role: profile.role });
+    return jsonResponse({ allowed: true, course, role: "learner" });
   }
 
-  const allowed = await learnerHasAssignment(
-    user.id,
-    profile.email,
-    course.id,
-  );
+  const email = actor.email;
+  let allowed = await emailAssignedToCourse(email, course.id);
+
+  if (!allowed && actor.kind === "admin") {
+    allowed = await learnerHasAssignment(actor.user.id, email, course.id);
+  }
 
   return jsonResponse({
     allowed,
     course,
-    role: profile.role,
+    role: actor.kind === "admin" ? "admin" : "learner",
     reason: allowed ? null : "not_assigned",
   }, allowed ? 200 : 403);
 });

@@ -2,11 +2,53 @@
   async function authHeaders() {
     const token = await window.LearningAuth.getAccessToken();
     const config = window.LearningTrackingConfig;
-    return {
-      Authorization: `Bearer ${token}`,
+    const headers = {
       apikey: config.supabaseAnonKey,
       "Content-Type": "application/json",
     };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    return headers;
+  }
+
+  function publicHeaders() {
+    return {
+      apikey: window.LearningTrackingConfig.supabaseAnonKey,
+      "Content-Type": "application/json",
+    };
+  }
+
+  async function lookupEmail(email) {
+    const base = window.LearningAuth.functionsBaseUrl();
+    const res = await fetch(`${base}/learner-lookup`, {
+      method: "POST",
+      headers: publicHeaders(),
+      body: JSON.stringify({ email }),
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || "Lookup failed");
+    return body;
+  }
+
+  async function createLearnerSession(email) {
+    const base = window.LearningAuth.functionsBaseUrl();
+    const res = await fetch(`${base}/learner-session`, {
+      method: "POST",
+      headers: publicHeaders(),
+      body: JSON.stringify({ email }),
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || "Session failed");
+    return body;
+  }
+
+  async function fetchMyAssignments() {
+    const base = window.LearningAuth.functionsBaseUrl();
+    const res = await fetch(`${base}/my-assignments`, {
+      headers: await authHeaders(),
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || "Could not load assignments");
+    return body;
   }
 
   async function checkAccess(courseSlug) {
@@ -34,6 +76,15 @@
       throw err;
     }
     return body;
+  }
+
+  async function markAssignmentProgress(courseSlug) {
+    const base = window.LearningAuth.functionsBaseUrl();
+    await fetch(`${base}/assignment-progress`, {
+      method: "POST",
+      headers: await authHeaders(),
+      body: JSON.stringify({ course_slug: courseSlug }),
+    });
   }
 
   async function postAssignments(courseSlug, emails) {
@@ -69,8 +120,12 @@
   }
 
   window.LearningApi = {
+    lookupEmail,
+    createLearnerSession,
+    fetchMyAssignments,
     checkAccess,
     fetchFinishToken,
+    markAssignmentProgress,
     postAssignments,
     fetchCourseReport,
     listCourses,

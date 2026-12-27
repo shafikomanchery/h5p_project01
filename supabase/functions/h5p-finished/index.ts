@@ -1,6 +1,6 @@
 import { corsHeaders, jsonResponse, optionsResponse } from "../_shared/cors.ts";
 import { verifyFinishToken } from "../_shared/finish-token.ts";
-import { serviceClient } from "../_shared/supabase.ts";
+import { upsertAttempt } from "../_shared/attempts.ts";
 
 function parseBody(req: Request): Promise<Record<string, string>> {
   const ct = req.headers.get("content-type") ?? "";
@@ -62,11 +62,9 @@ Deno.serve(async (req) => {
   }
 
   const success = maxScore > 0 ? score >= maxScore * 0.5 : score > 0;
-  const supabase = serviceClient();
 
-  const { error: attemptErr } = await supabase.from("course_attempts").upsert(
-    {
-      user_id: payload.sub,
+  try {
+    await upsertAttempt({
       course_id: payload.course_id,
       score,
       max_score: maxScore,
@@ -74,37 +72,14 @@ Deno.serve(async (req) => {
       success,
       opened_at: opened?.toISOString() ?? null,
       finished_at: finished.toISOString(),
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "user_id,course_id" },
-  );
-
-  if (attemptErr) {
-    console.error(attemptErr);
+      email: payload.email,
+      sub: payload.sub,
+    });
+  } catch (e) {
+    console.error(e);
     return jsonResponse({ error: "Failed to save attempt" }, 500);
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("email")
-    .eq("id", payload.sub)
-    .maybeSingle();
-
-  if (profile?.email) {
-    await supabase
-      .from("course_assignments")
-      .update({ status: "completed" })
-      .eq("course_id", payload.course_id)
-      .or(`user_id.eq.${payload.sub},email.eq.${profile.email}`);
-  } else {
-    await supabase
-      .from("course_assignments")
-      .update({ status: "completed" })
-      .eq("course_id", payload.course_id)
-      .eq("user_id", payload.sub);
-  }
-
-  // H5P expects a simple success response
   return new Response(JSON.stringify({ success: true }), {
     status: 200,
     headers: { ...corsHeaders, "Content-Type": "application/json" },

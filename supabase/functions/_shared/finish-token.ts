@@ -28,7 +28,9 @@ async function hmacSign(message: string): Promise<string> {
 }
 
 export type FinishTokenPayload = {
-  sub: string;
+  /** Auth user id when admin preview; optional for learners */
+  sub?: string;
+  email: string;
   course_id: string;
   course_slug: string;
   exp: number;

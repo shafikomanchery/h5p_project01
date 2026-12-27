@@ -1,5 +1,7 @@
 (function () {
   const config = window.LearningTrackingConfig;
+  const LEARNER_TOKEN_KEY = "learning_learner_token";
+  const LEARNER_EMAIL_KEY = "learning_learner_email";
 
   function assertConfig() {
     if (
@@ -27,6 +29,49 @@
     return client;
   }
 
+  function decodeLearnerExp(token) {
+    try {
+      const [data] = token.split(".");
+      const padded = data.replace(/-/g, "+").replace(/_/g, "/");
+      const pad = padded.length % 4 === 0
+        ? padded
+        : padded + "=".repeat(4 - (padded.length % 4));
+      const payload = JSON.parse(atob(pad));
+      return payload.exp;
+    } catch {
+      return 0;
+    }
+  }
+
+  function isLearnerTokenValid(token) {
+    if (!token) return false;
+    const exp = decodeLearnerExp(token);
+    return exp > Math.floor(Date.now() / 1000);
+  }
+
+  function getLearnerToken() {
+    const token = sessionStorage.getItem(LEARNER_TOKEN_KEY);
+    if (!isLearnerTokenValid(token)) {
+      clearLearnerSession();
+      return null;
+    }
+    return token;
+  }
+
+  function getLearnerEmail() {
+    return sessionStorage.getItem(LEARNER_EMAIL_KEY) || null;
+  }
+
+  function setLearnerSession(token, email) {
+    sessionStorage.setItem(LEARNER_TOKEN_KEY, token);
+    sessionStorage.setItem(LEARNER_EMAIL_KEY, email.toLowerCase().trim());
+  }
+
+  function clearLearnerSession() {
+    sessionStorage.removeItem(LEARNER_TOKEN_KEY);
+    sessionStorage.removeItem(LEARNER_EMAIL_KEY);
+  }
+
   async function getSession() {
     const { data } = await getClient().auth.getSession();
     return data.session;
@@ -37,27 +82,18 @@
     return session?.user ?? null;
   }
 
-  async function requireSession(redirectPath) {
-    const session = await getSession();
-    if (session) return session;
-    const redirect = encodeURIComponent(
-      redirectPath || window.location.pathname + window.location.search,
-    );
-    window.location.href = `./login.html?redirect=${redirect}`;
-    return null;
-  }
-
-  async function sendMagicLink(email, redirectTo) {
-    const { error } = await getClient().auth.signInWithOtp({
+  async function signInWithPassword(email, password) {
+    const { data, error } = await getClient().auth.signInWithPassword({
       email: email.trim().toLowerCase(),
-      options: {
-        emailRedirectTo: redirectTo,
-      },
+      password,
     });
     if (error) throw error;
+    clearLearnerSession();
+    return data.session;
   }
 
   async function signOut() {
+    clearLearnerSession();
     await getClient().auth.signOut();
   }
 
@@ -73,48 +109,54 @@
     return data;
   }
 
-  async function handleAuthRedirectOnLoginPage() {
-    const client = getClient();
-    const params = new URLSearchParams(window.location.search);
-    const redirect = params.get("redirect") || "./physics.html";
+  async function isAdminSession() {
+    const profile = await getProfile();
+    return profile &&
+      (profile.role === "admin" || profile.role === "reporter");
+  }
 
-    const hash = window.location.hash.replace(/^#/, "");
-    if (hash) {
-      const hashParams = new URLSearchParams(hash);
-      const accessToken = hashParams.get("access_token");
-      const refreshToken = hashParams.get("refresh_token");
-      if (accessToken && refreshToken) {
-        await client.auth.setSession({
-          access_token: accessToken,
-          refresh_token: refreshToken,
-        });
-        window.location.replace(redirect);
-        return;
-      }
+  async function requireAdminSession(redirectPath) {
+    const session = await getSession();
+    if (!session) {
+      const q = redirectPath
+        ? `?redirect=${encodeURIComponent(redirectPath)}`
+        : "";
+      window.location.href = `./admin-login.html${q}`;
+      return null;
     }
-
-    const { data: { session } } = await client.auth.getSession();
-    if (session) {
-      window.location.replace(redirect);
+    const ok = await isAdminSession();
+    if (!ok) {
+      window.location.href = "./admin-login.html";
+      return null;
     }
+    return session;
   }
 
   window.LearningAuth = {
     getClient,
     getSession,
     getUser,
-    requireSession,
-    sendMagicLink,
+    signInWithPassword,
     signOut,
     getProfile,
-    handleAuthRedirectOnLoginPage,
+    isAdminSession,
+    requireAdminSession,
+    getLearnerToken,
+    getLearnerEmail,
+    setLearnerSession,
+    clearLearnerSession,
+    isLearnerTokenValid,
     functionsBaseUrl() {
       assertConfig();
       return `${config.supabaseUrl.replace(/\/$/, "")}/functions/v1`;
     },
     getAccessToken: async () => {
       const session = await getSession();
-      return session?.access_token ?? null;
+      if (session?.access_token) return session.access_token;
+      return getLearnerToken();
+    },
+    apikey() {
+      return config.supabaseAnonKey;
     },
   };
 })();
