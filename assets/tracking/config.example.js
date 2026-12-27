@@ -7,6 +7,6 @@ window.LearningTrackingConfig = {
   supabaseAnonKey: "YOUR_SUPABASE_ANON_KEY",
   /** When true, learners must be on the assignment list for a course. */
   requireAssignment: true,
-  h5pVersion: "3.8.0",
+  h5pVersion: "3.8.2",
   learnerSessionHours: 8,
 };

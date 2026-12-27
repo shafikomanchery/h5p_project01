@@ -1,0 +1,13 @@
+/* h5p-standalone iframe wrapper defaults to height:100% with no parent height */
+#h5p-container .h5p-iframe-wrapper {
+  width: 100%;
+  min-height: 32rem;
+}
+
+#h5p-container iframe.h5p-iframe {
+  min-height: 32rem;
+}
+
+#h5p-container > .h5p-iframe {
+  min-height: 32rem;
+}

@@ -1,9 +1,24 @@
 (function () {
-  const scriptEl = document.currentScript;
+  const scriptEl =
+    document.currentScript ||
+    document.querySelector("script[data-course-slug]");
   const courseSlug = scriptEl?.dataset?.courseSlug;
 
   const statusEl = () => document.getElementById("player-status");
   const containerEl = () => document.getElementById("h5p-container");
+
+  function injectPlayerCss() {
+    if (document.getElementById("h5p-player-css")) return;
+    const link = document.createElement("link");
+    link.id = "h5p-player-css";
+    link.rel = "stylesheet";
+    link.href = new URL(
+      "./h5p-player.css",
+      document.querySelector('script[src*="h5p-bridge.js"]')?.src ||
+        `${location.origin}${location.pathname}`,
+    ).href;
+    document.head.appendChild(link);
+  }
 
   function setStatus(message) {
     const el = statusEl();
@@ -19,8 +34,30 @@
   }
 
   function h5pCdn(file) {
-    const v = window.LearningTrackingConfig?.h5pVersion || "3.8.0";
+    const v = window.LearningTrackingConfig?.h5pVersion || "3.8.2";
     return `https://cdn.jsdelivr.net/npm/h5p-standalone@${v}/dist/${file}`;
+  }
+
+  async function waitForH5PStandalone() {
+    for (let i = 0; i < 80; i++) {
+      if (window.H5PStandalone?.H5P) return;
+      await new Promise((r) => window.setTimeout(r, 50));
+    }
+    throw new Error("H5P standalone library did not load.");
+  }
+
+  function resetH5pGlobals() {
+    const container = containerEl();
+    if (container) container.replaceChildren();
+    try {
+      delete window.H5PIntegration;
+    } catch {
+      window.H5PIntegration = undefined;
+    }
+    if (window.H5P) {
+      window.H5P.instances = [];
+      window.H5P.preventInit = true;
+    }
   }
 
   function learnerEmail() {
@@ -64,23 +101,21 @@
   }
 
   function h5pRuntime() {
-    const iframe = document.querySelector(
-      "#h5p-container iframe.h5p-iframe, #h5p-container .h5p-iframe",
-    );
-    const framed = iframe instanceof HTMLIFrameElement
-      ? iframe.contentWindow?.H5P
-      : null;
+    const iframe = document.querySelector("#h5p-container iframe.h5p-iframe");
+    const framed = iframe?.contentWindow?.H5P;
     return framed || window.H5P;
   }
 
-  function bindTracking(finishMeta, courseSlug) {
+  function bindTracking(finishMeta, slug) {
     let progressMarked = false;
     let finishedPosted = false;
+    let attempts = 0;
 
     const attach = () => {
+      if (attempts++ > 120) return;
       const dispatcher = h5pRuntime()?.externalDispatcher;
       if (!dispatcher) {
-        window.setTimeout(attach, 50);
+        window.setTimeout(attach, 100);
         return;
       }
 
@@ -92,7 +127,7 @@
 
         if (!progressMarked && !isCompleted) {
           progressMarked = true;
-          window.LearningApi.markAssignmentProgress(courseSlug);
+          window.LearningApi.markAssignmentProgress(slug);
         }
 
         if (isCompleted && !finishedPosted && finishMeta?.setFinishedUrl) {
@@ -132,6 +167,21 @@
     };
 
     attach();
+  }
+
+  async function mountPlayer(course) {
+    const container = containerEl();
+    if (!container) throw new Error("Missing #h5p-container");
+
+    resetH5pGlobals();
+    injectPlayerCss();
+
+    // Same options as pre-tracking lesson pages (default iframe embed).
+    await new window.H5PStandalone.H5P(container, {
+      h5pJsonPath: course.h5pJsonPath,
+      frameJs: h5pCdn("frame.bundle.js"),
+      frameCss: h5pCdn("styles/h5p.css"),
+    });
   }
 
   async function startPlayer() {
@@ -178,35 +228,20 @@
       return;
     }
 
-    let finishMeta;
+    let finishMeta = null;
     try {
       setStatus("Preparing lesson…");
       finishMeta = await window.LearningApi.fetchFinishToken(courseSlug);
     } catch (e) {
-      setStatus(e.message || "Could not start tracked session.");
-      console.error(e);
-      return;
+      console.warn("Finish token unavailable, loading player without scores.", e);
     }
-
-    const container = containerEl();
-    if (!container || !window.H5PStandalone?.H5P) {
-      setStatus("Player failed to load.");
-      return;
-    }
-
-    container.style.minHeight = "min(70vh, 40rem)";
 
     try {
-      // Match pre-tracking player options: no user/id/ajax — those break standalone init.
-      await new window.H5PStandalone.H5P(container, {
-        h5pJsonPath: course.h5pJsonPath,
-        frameJs: h5pCdn("frame.bundle.js"),
-        frameCss: h5pCdn("styles/h5p.css"),
-        embedType: "div",
-      });
-
+      await waitForH5PStandalone();
+      setStatus("Loading lesson…");
+      await mountPlayer(course);
       hideStatus();
-      bindTracking(finishMeta, courseSlug);
+      if (finishMeta) bindTracking(finishMeta, courseSlug);
     } catch (error) {
       setStatus("The lesson could not load. Try refreshing the page.");
       console.error("H5P player failed to load:", error);
