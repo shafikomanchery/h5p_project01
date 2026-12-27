@@ -110,9 +110,15 @@
   }
 
   async function isAdminSession() {
-    const profile = await getProfile();
-    return profile &&
-      (profile.role === "admin" || profile.role === "reporter");
+    try {
+      const profile = await getProfile();
+      return Boolean(
+        profile &&
+          (profile.role === "admin" || profile.role === "reporter"),
+      );
+    } catch {
+      return false;
+    }
   }
 
   async function requireAdminSession(redirectPath) {
@@ -151,6 +157,11 @@
       return `${config.supabaseUrl.replace(/\/$/, "")}/functions/v1`;
     },
     getAccessToken: async () => {
+      const mode = sessionStorage.getItem("learning_gate_mode");
+      if (mode === "learner") {
+        const learner = getLearnerToken();
+        if (learner) return learner;
+      }
       const session = await getSession();
       if (session?.access_token) return session.access_token;
       return getLearnerToken();

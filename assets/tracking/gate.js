@@ -90,6 +90,12 @@
 
           const session = await window.LearningApi.createLearnerSession(email);
           window.LearningAuth.setLearnerSession(session.token, email);
+          if (lookup.assignments?.length) {
+            sessionStorage.setItem(
+              "learning_assignments_cache",
+              JSON.stringify(lookup.assignments),
+            );
+          }
           sessionStorage.setItem(GATE_MODE_KEY, "learner");
           overlay.remove();
           document.body.classList.remove("learning-gate-locked", "learning-gate-empty");
@@ -177,8 +183,12 @@
   }
 
   function maybeRedirectAfterEntry() {
+    const mode = sessionStorage.getItem(GATE_MODE_KEY);
     const params = new URLSearchParams(window.location.search);
-    const target = params.get("redirect");
+    let target = params.get("redirect");
+    if (mode === "learner" && (!target || target.includes("index.html"))) {
+      target = "physics.html";
+    }
     if (!target || target.includes("index.html")) return;
     const safe = target.replace(/[<>"']/g, "");
     if (safe) window.location.href = `./${safe.replace(/^\.\//, "")}`;

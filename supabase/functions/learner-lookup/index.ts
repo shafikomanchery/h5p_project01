@@ -23,22 +23,21 @@ serve(async (req) => {
     return jsonResponse({ error: "Valid email required" }, 400);
   }
 
-  const staff = await isStaffEmail(email);
   const assignments = await assignmentsForEmail(email);
-
-  if (staff) {
-    return jsonResponse({
-      kind: "admin",
-      email,
-      assignments: assignments.length > 0 ? assignments : undefined,
-    });
-  }
 
   if (assignments.length > 0) {
     return jsonResponse({
       kind: "learner",
       email,
       assignments,
+    });
+  }
+
+  const staff = await isStaffEmail(email);
+  if (staff) {
+    return jsonResponse({
+      kind: "admin",
+      email,
     });
   }
 
