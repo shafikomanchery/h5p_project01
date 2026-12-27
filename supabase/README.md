@@ -21,7 +21,7 @@ Static H5P content stays on GitHub Pages. This folder is deployed to **Supabase*
    ```
 6. Deploy functions (all with `--no-verify-jwt --yes`):
    ```bash
-   for fn in finish-token h5p-finished check-access assignments course-report xapi-ingest \
+   for fn in finish-token h5p-finished check-access content-user-data assignments course-report xapi-ingest \
      learner-lookup learner-session my-assignments assignment-progress; do
      supabase functions deploy "$fn" --no-verify-jwt --yes
    done

@@ -97,6 +97,10 @@
     }
 
     const displayName = mail.split("@")[0];
+    const functionsBase = window.LearningAuth.functionsBaseUrl();
+    // H5P calls getUserData when `user` is set; it requires contentUserDataUrl or it throws.
+    const contentUserDataUrl =
+      `${functionsBase}/content-user-data?contentId=:contentId&dataType=:dataType&subContentId=:subContentId`;
 
     try {
       await new window.H5PStandalone.H5P(container, {
@@ -106,8 +110,10 @@
         id: courseSlug,
         user: { name: displayName, mail },
         postUserStatistics: true,
+        saveFreq: false,
         ajax: {
           setFinishedUrl: finishMeta.setFinishedUrl,
+          contentUserDataUrl,
         },
       });
 
