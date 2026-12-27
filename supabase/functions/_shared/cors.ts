@@ -1,8 +1,9 @@
 export const corsHeaders: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "GET, POST, PATCH, OPTIONS",
+    "authorization, x-client-info, apikey, content-type, accept, prefer, x-supabase-api-version",
+  "Access-Control-Allow-Methods": "GET, POST, PATCH, PUT, DELETE, OPTIONS",
+  "Access-Control-Max-Age": "86400",
 };
 
 export function jsonResponse(
@@ -16,5 +17,5 @@ export function jsonResponse(
 }
 
 export function optionsResponse(): Response {
-  return new Response(null, { status: 204, headers: corsHeaders });
+  return new Response("ok", { status: 200, headers: corsHeaders });
 }

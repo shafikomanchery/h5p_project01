@@ -1,4 +1,5 @@
-import { jsonResponse, optionsResponse } from "../_shared/cors.ts";
+import { jsonResponse } from "../_shared/cors.ts";
+import { serve } from "../_shared/serve.ts";
 import { assertReporterOrAdmin } from "../_shared/authz.ts";
 import { serviceClient, userFromRequest } from "../_shared/supabase.ts";
 
@@ -8,9 +9,7 @@ function normalizeEmail(email: string): string | null {
   return e;
 }
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return optionsResponse();
-
+serve(async (req) => {
   const user = await userFromRequest(req);
   if (!user) {
     return jsonResponse({ error: "Unauthorized" }, 401);

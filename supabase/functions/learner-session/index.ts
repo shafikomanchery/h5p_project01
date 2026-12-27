@@ -1,10 +1,10 @@
 import { jsonResponse, optionsResponse } from "../_shared/cors.ts";
+import { serve } from "../_shared/serve.ts";
 import { createLearnerSessionToken } from "../_shared/learner-token.ts";
 import { assignmentsForEmail, normalizeEmail } from "../_shared/assignments.ts";
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return optionsResponse();
-  if (req.method !== "POST") {
+serve(async (req) => {
+    if (req.method !== "POST") {
     return jsonResponse({ error: "Method not allowed" }, 405);
   }
 

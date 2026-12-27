@@ -1,10 +1,10 @@
 import { jsonResponse, optionsResponse } from "../_shared/cors.ts";
+import { serve } from "../_shared/serve.ts";
 import { verifyFinishToken } from "../_shared/finish-token.ts";
 import { upsertAttempt } from "../_shared/attempts.ts";
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return optionsResponse();
-  if (req.method !== "POST") {
+serve(async (req) => {
+    if (req.method !== "POST") {
     return jsonResponse({ error: "Method not allowed" }, 405);
   }
 

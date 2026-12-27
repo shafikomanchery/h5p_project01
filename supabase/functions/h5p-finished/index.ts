@@ -1,4 +1,5 @@
 import { corsHeaders, jsonResponse, optionsResponse } from "../_shared/cors.ts";
+import { serve } from "../_shared/serve.ts";
 import { verifyFinishToken } from "../_shared/finish-token.ts";
 import { upsertAttempt } from "../_shared/attempts.ts";
 
@@ -23,9 +24,8 @@ function parseBody(req: Request): Promise<Record<string, string>> {
   });
 }
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return optionsResponse();
-  if (req.method !== "POST") {
+serve(async (req) => {
+    if (req.method !== "POST") {
     return new Response("Method not allowed", { status: 405, headers: corsHeaders });
   }
 

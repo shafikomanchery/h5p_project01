@@ -1,10 +1,10 @@
 import { jsonResponse, optionsResponse } from "../_shared/cors.ts";
+import { serve } from "../_shared/serve.ts";
 import { assertReporterOrAdmin } from "../_shared/authz.ts";
 import { serviceClient, userFromRequest } from "../_shared/supabase.ts";
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return optionsResponse();
-  if (req.method !== "GET") {
+serve(async (req) => {
+    if (req.method !== "GET") {
     return jsonResponse({ error: "Method not allowed" }, 405);
   }
 

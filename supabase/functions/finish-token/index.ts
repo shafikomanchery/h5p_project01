@@ -1,13 +1,13 @@
 import { jsonResponse, optionsResponse } from "../_shared/cors.ts";
+import { serve } from "../_shared/serve.ts";
 import { createFinishToken } from "../_shared/finish-token.ts";
 import { getProfile, learnerHasAssignment } from "../_shared/authz.ts";
 import { emailAssignedToCourse } from "../_shared/assignments.ts";
 import { serviceClient } from "../_shared/supabase.ts";
 import { resolveActor } from "../_shared/request-auth.ts";
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return optionsResponse();
-  if (req.method !== "POST") {
+serve(async (req) => {
+    if (req.method !== "POST") {
     return jsonResponse({ error: "Method not allowed" }, 405);
   }
 
