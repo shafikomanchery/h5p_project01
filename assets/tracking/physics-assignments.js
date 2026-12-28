@@ -16,26 +16,34 @@
     }
   }
 
+  function statusBadge(a) {
+    if (a.completed) return '<span class="badge badge--completed">Completed</span>';
+    if (a.status === "in_progress") {
+      return '<span class="badge badge--in-progress">In progress</span>';
+    }
+    return '<span class="badge badge--assigned">Assigned</span>';
+  }
+
   function renderList(container, assignments) {
     if (!assignments?.length) {
       container.innerHTML =
-        `<li><p class="topic-description">No courses are assigned yet. Ask your teacher to assign you from the same email you entered on the home page.</p></li>`;
+        `<li class="section-card"><p class="topic-description">No courses are assigned yet. Ask your teacher to assign you using the <strong>same email</strong> you entered on the home page.</p></li>`;
       return;
     }
 
     container.innerHTML = assignments.map((a) => {
       const path = a.path || `./${a.slug}.html`;
-      const status = a.completed ? "Completed" : (a.status || "assigned");
+      const scoreLine =
+        a.score != null && a.max_score != null
+          ? `Score ${a.score} / ${a.max_score}`
+          : "Open the lesson to begin";
       return `<li>
           <a class="topic-link" href="${path}">
             ${bookIcon()}
             <div>
               <h3 class="topic-title">${a.title}</h3>
-              <p class="topic-description">${status}${
-        a.score != null && a.max_score != null
-          ? ` — ${a.score}/${a.max_score}`
-          : ""
-      }</p>
+              <p class="topic-description">${scoreLine}</p>
+              ${statusBadge(a)}
             </div>
             <span class="arrow" aria-hidden="true">&rarr;</span>
           </a>

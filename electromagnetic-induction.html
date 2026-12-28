@@ -3,165 +3,43 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./assets/css/site.css">
+  <link rel="stylesheet" href="./assets/tracking/h5p-player.css">
   <title>Physics: Electromagnetic Induction | Your Learning Hub</title>
 
-  <style>
-    :root {
-      --brand: #2345a5;
-      --brand-light: #eaf0ff;
-      --page-bg: #f4f7fc;
-      --surface: #ffffff;
-      --text: #17233b;
-      --muted: #465571;
-      --border: #d9e2ef;
-      --page-width: 72rem;
-    }
-
-    *, *::before, *::after { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      background: var(--page-bg);
-      color: var(--text);
-      font: 1rem/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
-    }
-
-    a { color: var(--brand); }
-
-    a:focus-visible {
-      outline: 3px solid var(--brand);
-      outline-offset: 4px;
-    }
-
-    .layout {
-      width: min(var(--page-width), calc(100% - 2rem));
-      margin-inline: auto;
-    }
-
-    .skip-link {
-      position: absolute;
-      inset: .5rem auto auto 1rem;
-      z-index: 10;
-      padding: .5rem 1rem;
-      background: var(--surface);
-      transform: translateY(-150%);
-    }
-
-    .skip-link:focus { transform: translateY(0); }
-
-    .site-header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .header-inner {
-      padding-block: .9rem;
-    }
-
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: .75rem;
-      color: var(--text);
-      font-weight: 750;
-      text-decoration: none;
-    }
-
-    .logo-placeholder {
-      display: grid;
-      place-items: center;
-      flex: 0 0 auto;
-      width: 2.5rem;
-      height: 2.5rem;
-      border-radius: .65rem;
-      background: var(--brand);
-      color: #fff;
-    }
-
-    .brand-logo {
-      display: block;
-      width: auto;
-      height: 2.5rem;
-      max-width: 8rem;
-      object-fit: contain;
-    }
-
-    main {
-      flex: 1;
-      padding-block: clamp(1.5rem, 5vw, 3.5rem);
-    }
-
-    .lesson-header { margin-bottom: 1.25rem; }
-
-    .label {
-      display: inline-block;
-      margin: 0 0 .65rem;
-      padding: .2rem .7rem;
-      border-radius: 999px;
-      background: var(--brand-light);
-      color: var(--brand);
-      font-size: .875rem;
-      font-weight: 700;
-    }
-
-    h1 {
-      margin: 0;
-      font-size: clamp(1.75rem, 4vw, 2.75rem);
-      line-height: 1.15;
-      letter-spacing: -.025em;
-    }
-
-    .player-card {
-      padding: clamp(.5rem, 2vw, 1.25rem);
-      border: 1px solid var(--border);
-      border-radius: 1rem;
-      background: var(--surface);
-      box-shadow: 0 .6rem 1.8rem rgba(23, 35, 59, .08);
-    }
-
-    #h5p-container { width: 100%; }
-
-    #player-status {
-      margin: .5rem;
-      color: var(--muted);
-    }
-
-    .player-note {
-      margin: .75rem 0 0;
-      color: var(--muted);
-      font-size: .9rem;
-    }
-
-    .site-footer {
-      padding-block: 1rem;
-      border-top: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--muted);
-      font-size: .9rem;
-    }
-  </style>
-</head>
-<body>
+  </head>
+<body class="page-lesson">
   <a class="skip-link" href="#main-content">Skip to lesson</a>
 
-  <header class="site-header">
-    <div class="layout header-inner">
-      <a class="brand" href="./">
-        <!-- To use your own logo, replace the span with:
-        <img class="brand-logo" src="./assets/logo.svg" alt="">
-        -->
-        <span class="logo-placeholder" aria-hidden="true">LH</span>
-        <span>Your Learning Hub</span>
+    <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="./index.html">
+        <span class="brand__mark" aria-hidden="true">OCS</span>
+        <span class="brand__text">
+          <span class="brand__name">Online Cambridge School</span>
+          <span class="brand__tag">IGCSE Physics</span>
+        </span>
       </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="./physics.html">My courses</a>
+        <a href="./admin-login.html">Staff login</a>
+      </nav>
     </div>
   </header>
 
-  <main id="main-content" class="layout" tabindex="-1">
+  <main id="main-content" class="container page-main page-main--lesson" tabindex="-1">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="./index.html">Subjects</a>
+      <span aria-hidden="true">/</span>
+      <a href="./physics.html">Physics</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Physics: Electromagnetic Induction</span>
+    </nav>
     <header class="lesson-header">
-      <p class="label">Interactive lesson</p>
+      <p class="eyebrow">Interactive lesson</p>
       <h1>Physics: Electromagnetic Induction</h1>
     </header>
 
@@ -177,8 +55,11 @@
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="layout">Your Learning Hub</div>
+    <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <span>&copy; Online Cambridge School</span>
+      <a href="./physics.html">Back to Physics</a>
+    </div>
   </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>

@@ -4,132 +4,39 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>IGCSE Subjects | Online Cambridge School</title>
-
-  <style>
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: #f5f5f5;
-      color: #1b2542;
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-    }
-
-    .school-banner {
-      padding: 1rem clamp(1rem, 4vw, 3.5rem);
-      background: #fff;
-      border-bottom: 1px solid #e5e7eb;
-    }
-
-    .school-name {
-      margin: 0;
-      font-size: clamp(1.25rem, 3vw, 1.7rem);
-      font-weight: 750;
-    }
-
-    .school-level {
-      margin: .2rem 0 0;
-      color: #526487;
-    }
-
-    .site-links {
-      margin: .65rem 0 0;
-      font-size: .95rem;
-    }
-
-    .site-links a {
-      color: #2345a5;
-      margin-right: 1rem;
-    }
-
-    .subject-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 13.5rem);
-      justify-content: center;
-      gap: 2rem clamp(1rem, 4vw, 3rem);
-      width: min(calc(100% - 2rem), 66rem);
-      margin: clamp(1.75rem, 5vw, 3.5rem) auto;
-    }
-
-    .subject-tile {
-      display: block;
-      width: 80%;
-      justify-self: center;
-      color: #151515;
-      text-align: center;
-      text-decoration: none;
-    }
-
-    .tile-picture {
-      display: block;
-      width: 100%;
-      aspect-ratio: 216 / 300;
-      overflow: hidden;
-      border-radius: .85rem;
-      box-shadow: 0 12px 24px rgb(0 0 0 / 14%);
-      transition: transform .2s ease, box-shadow .2s ease;
-    }
-
-    .tile-picture svg {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
-
-    .tile-label {
-      display: block;
-      margin-top: .92rem;
-      font-size: clamp(.92rem, 2.4vw, 1.36rem);
-      line-height: 1.2;
-    }
-
-    .subject-tile:hover .tile-picture,
-    .subject-tile:focus-visible .tile-picture {
-      transform: translateY(-3px);
-      box-shadow: 0 16px 30px rgb(0 0 0 / 20%);
-    }
-
-    .subject-tile:focus-visible {
-      outline: 3px solid #2345a5;
-      outline-offset: 6px;
-      border-radius: .85rem;
-    }
-
-    @media (min-width: 36rem) {
-      .subject-grid {
-        grid-template-columns: repeat(2, minmax(0, 13.5rem));
-      }
-    }
-
-    @media (min-width: 52rem) {
-      .subject-grid {
-        grid-template-columns: repeat(4, minmax(0, 13.5rem));
-        justify-content: space-between;
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      .tile-picture { transition: none; }
-      .subject-tile:hover .tile-picture,
-      .subject-tile:focus-visible .tile-picture { transform: none; }
-    }
-  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./assets/css/site.css">
   <link rel="stylesheet" href="./assets/tracking/gate.css">
 </head>
 
 <body>
-  <header class="school-banner">
-    <h1 class="school-name">Online Cambridge School</h1>
-    <p class="school-level">IGCSE</p>
-    <p class="site-links">
-      <a href="./admin-login.html">Admin login</a>
-      <a href="./dashboard.html" data-admin-nav class="admin-nav-hidden">Reports</a>
-      <a href="./assign.html" data-admin-nav class="admin-nav-hidden">Assign learners</a>
-    </p>
+  <a class="skip-link" href="#main-content">Skip to subjects</a>
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="./index.html">
+        <span class="brand__mark" aria-hidden="true">OCS</span>
+        <span class="brand__text">
+          <span class="brand__name">Online Cambridge School</span>
+          <span class="brand__tag">IGCSE</span>
+        </span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="./physics.html">Physics hub</a>
+        <a href="./admin-login.html">Staff login</a>
+        <a href="./dashboard.html" data-admin-nav class="admin-nav-hidden">Reports</a>
+        <a href="./assign.html" data-admin-nav class="admin-nav-hidden">Assign</a>
+      </nav>
+    </div>
   </header>
 
-  <main>
+  <main id="main-content" class="container page-main">
+    <div class="page-hero">
+      <p class="eyebrow">Welcome</p>
+      <h1>Choose your subject</h1>
+      <p class="lead">Learners: enter your school email when prompted, then open <a href="./physics.html">Physics</a> for assigned interactive lessons.</p>
+    </div>
     <nav class="subject-grid" aria-label="IGCSE subjects">
 
       <!-- Maths: geometric textile pattern -->
@@ -335,6 +242,13 @@
 
     </nav>
   </main>
+
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <span>&copy; Online Cambridge School</span>
+      <span>IGCSE learning portal</span>
+    </div>
+  </footer>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./assets/tracking/config.js"></script>
