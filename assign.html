@@ -10,17 +10,16 @@
   <link rel="stylesheet" href="./assets/tracking/common.css">
 </head>
 <body>
-  <div class="layout">
-    <nav class="nav">
-      <a href="./dashboard.html">Reports</a>
-      <a href="./physics.html">Physics</a>
-      <button type="button" class="secondary" id="sign-out">Sign out</button>
-    </nav>
+  <div id="staff-chrome-root"></div>
+  <div class="layout layout--wide">
+    <div class="page-hero">
+      <p class="eyebrow">Assign</p>
+      <h1>Add learners to a course</h1>
+      <p class="lead">Enter one email per line. Learners use the <strong>same email</strong> on the public home page, then open their subject hub.</p>
+    </div>
+    <div id="subject-hub-strip" class="subject-hub-strip-wrap"></div>
 
     <div class="card">
-      <h1>Assign learners to a course</h1>
-      <p class="muted">Enter one email per line. Learners receive access after signing in with that address.</p>
-
       <form id="assign-form">
         <p>
           <label for="course">Course</label>
@@ -30,45 +29,52 @@
           <label for="emails">Learner emails</label>
           <textarea id="emails" name="emails" placeholder="learner1@school.example&#10;learner2@school.example" required></textarea>
         </p>
-        <button type="submit">Assign</button>
+        <button type="submit">Assign learners</button>
       </form>
 
       <p id="assign-message" class="message" hidden role="status"></p>
+      <div class="inline-actions" id="post-assign-links" hidden>
+        <a class="button secondary" id="view-report-link" href="./dashboard.html">View report for this course</a>
+        <a class="button secondary" href="./physics.html">Open Physics hub</a>
+      </div>
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./assets/tracking/config.js"></script>
+  <script src="./assets/tracking/subjects.js"></script>
   <script src="./assets/tracking/auth.js"></script>
   <script src="./assets/tracking/api.js"></script>
+  <script src="./assets/tracking/staff-chrome.js"></script>
   <script>
-    document.getElementById("sign-out").addEventListener("click", async () => {
-      await window.LearningAuth.signOut();
-      window.location.href = "./admin-login.html";
-    });
-
     (async () => {
       const session = await window.LearningAuth.requireAdminSession("./assign.html");
       if (!session) return;
-      const profile = await window.LearningAuth.getProfile();
-      if (!profile) {
-        window.location.href = "./admin-login.html";
-        return;
-      }
 
       const select = document.getElementById("course");
       const courses = await window.LearningApi.listCourses();
+      const group = document.createElement("optgroup");
+      group.label = "IGCSE Physics";
       for (const c of courses) {
         const opt = document.createElement("option");
         opt.value = c.slug;
         opt.textContent = c.title;
-        select.appendChild(opt);
+        group.appendChild(opt);
+      }
+      select.appendChild(group);
+
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("course")) {
+        select.value = params.get("course");
       }
 
       document.getElementById("assign-form").addEventListener("submit", async (e) => {
         e.preventDefault();
         const msg = document.getElementById("assign-message");
+        const links = document.getElementById("post-assign-links");
+        const reportLink = document.getElementById("view-report-link");
         msg.hidden = true;
+        links.hidden = true;
 
         const slug = select.value;
         const emails = document.getElementById("emails").value
@@ -78,10 +84,12 @@
 
         try {
           const result = await window.LearningApi.postAssignments(slug, emails);
-          msg.textContent = `Assigned ${result.count} learner(s) to ${result.course.title}.`;
+          msg.textContent = `Assigned ${result.count} learner(s) to “${result.course.title}”. They can sign in from the home page with those emails.`;
           msg.className = "message success";
           msg.hidden = false;
           document.getElementById("emails").value = "";
+          reportLink.href = `./dashboard.html?course=${encodeURIComponent(slug)}`;
+          links.hidden = false;
         } catch (err) {
           msg.textContent = err.message || "Assignment failed";
           msg.className = "message error";

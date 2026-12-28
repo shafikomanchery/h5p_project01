@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Staff home | Online Cambridge School</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./assets/tracking/common.css">
+</head>
+<body>
+  <div id="staff-chrome-root"></div>
+  <div id="staff-main" class="layout layout--wide"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./assets/tracking/config.js"></script>
+  <script src="./assets/tracking/subjects.js"></script>
+  <script src="./assets/tracking/auth.js"></script>
+  <script src="./assets/tracking/staff-chrome.js"></script>
+  <script>
+    (async () => {
+      const session = await window.LearningAuth.requireAdminSession("./staff.html");
+      if (!session) return;
+      const profile = await window.LearningAuth.getProfile();
+      const main = document.getElementById("staff-main");
+      const subjects = Object.values(window.LearningSubjects || {});
+      const hubCards = subjects.map((s) => `
+        <a class="action-card" href="${s.hubPath}">
+          <h3>${s.title}</h3>
+          <p>${s.blurb}</p>
+          <span class="action-card__cta">${s.available ? "Open hub →" : "Preview hub →"}</span>
+        </a>`).join("");
+
+      main.innerHTML = `
+        <div class="page-hero">
+          <p class="eyebrow">Staff</p>
+          <h1>Welcome back</h1>
+          <p class="lead">Signed in as <strong>${profile?.email || "staff"}</strong> (${profile?.role || "admin"}). Assign learners, review progress, or open a subject hub.</p>
+        </div>
+        <div id="subject-hub-strip" class="subject-hub-strip-wrap"></div>
+        <div class="action-grid">
+          <a class="action-card action-card--primary" href="./assign.html">
+            <h3>Assign learners</h3>
+            <p>Add school emails to a course. Learners enter the same address on the public home page.</p>
+            <span class="action-card__cta">Go to assign →</span>
+          </a>
+          <a class="action-card action-card--primary" href="./dashboard.html">
+            <h3>Progress reports</h3>
+            <p>See completion and scores across all courses — no need to pick a course first.</p>
+            <span class="action-card__cta">Open reports →</span>
+          </a>
+        </div>
+        <h2 class="section-heading">All subject hubs</h2>
+        <div class="action-grid action-grid--hubs">${hubCards}</div>
+        <p class="staff-signout"><button type="button" class="secondary" id="staff-sign-out">Sign out</button></p>`;
+
+      window.LearningStaffChrome.renderSubjectStrip();
+
+      document.getElementById("staff-sign-out").addEventListener("click", async () => {
+        await window.LearningAuth.signOut();
+        sessionStorage.removeItem("learning_gate_mode");
+        window.location.href = "./admin-login.html";
+      });
+    })();
+  </script>
+</body>
+</html>

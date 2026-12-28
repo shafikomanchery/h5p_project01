@@ -24,15 +24,15 @@
       overlay.className = "learning-gate-overlay";
       overlay.innerHTML = `
         <div class="learning-gate-card" role="dialog" aria-labelledby="gate-title">
-          <h2 id="gate-title">Enter your email</h2>
-          <p>Use the address your teacher enrolled. Admins can sign in separately below.</p>
+          <h2 id="gate-title">Learner sign-in</h2>
+          <p>Use the <strong>school email</strong> your teacher assigned. You will then see your courses in the subject hub.</p>
           <label class="visually-hidden" for="gate-email">Email</label>
           <input id="gate-email" type="email" autocomplete="email" required value="${
         initialEmail ? String(initialEmail).replace(/"/g, "&quot;") : ""
       }">
           <div class="learning-gate-actions">
             <button type="button" id="gate-continue">Continue</button>
-            <a class="learning-gate-btn secondary" href="./admin-login.html">Admin login</a>
+            <a class="learning-gate-btn secondary" href="./admin-login.html?redirect=staff.html">Staff login</a>
           </div>
           <p id="gate-error" class="learning-gate-error" hidden></p>
         </div>`;
@@ -65,9 +65,9 @@
             const adminLink = document.createElement("p");
             adminLink.className = "learning-empty-notice";
             adminLink.innerHTML =
-              `Admin account detected. <a href="./admin-login.html?email=${
+              `Staff account detected. <a href="./admin-login.html?redirect=staff.html&email=${
                 encodeURIComponent(email)
-              }">Sign in with password</a> to assign courses and view reports.`;
+              }">Sign in with password</a> to open the staff portal.`;
             const main = document.querySelector("main");
             if (main) {
               main.querySelectorAll(".learning-empty-notice").forEach((n) => n.remove());

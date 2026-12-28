@@ -3,45 +3,55 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Course reports | Online Cambridge School</title>
+  <title>Progress reports | Online Cambridge School</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./assets/tracking/common.css">
-  <style>
-    .toolbar { display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; }
-    .toolbar p { flex: 1; min-width: 12rem; margin: 0; }
-    .table-wrap { overflow-x: auto; margin-top: 1rem; }
-  </style>
 </head>
 <body>
-  <div class="layout" style="max-width: 64rem;">
-    <nav class="nav">
-      <a href="./physics.html">Physics</a>
-      <a href="./assign.html">Assign learners</a>
-      <button type="button" class="secondary" id="sign-out">Sign out</button>
-    </nav>
+  <div id="staff-chrome-root"></div>
+  <div class="layout layout--wide">
+    <div class="page-hero">
+      <p class="eyebrow">Reports</p>
+      <h1>Learner progress</h1>
+      <p class="lead" id="user-line">Loading…</p>
+    </div>
+    <div id="subject-hub-strip" class="subject-hub-strip-wrap"></div>
 
-    <div class="card">
-      <h1>Course completion report</h1>
-      <p class="muted" id="user-line">Loading…</p>
+    <p id="report-loading" class="muted">Loading overview for all courses…</p>
+    <p id="report-message" class="message error" hidden></p>
 
-      <form class="toolbar" id="report-form">
-        <p>
-          <label for="course">Course</label>
-          <select id="course" name="course" required></select>
-        </p>
-        <button type="submit">Load report</button>
-      </form>
-
-      <p id="report-message" class="message error" hidden></p>
-
+    <div class="card report-overview" id="overview-card" hidden>
+      <h2>All courses</h2>
+      <p class="muted">Click a course to see each assigned learner below.</p>
       <div class="table-wrap">
-        <table id="report-table" hidden>
+        <table id="overview-table">
+          <thead>
+            <tr>
+              <th>Course</th>
+              <th>Assigned</th>
+              <th>Completed</th>
+              <th>Completion</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card report-detail" id="detail-card" hidden>
+      <h2 id="detail-title">Course detail</h2>
+      <p class="muted" id="detail-summary"></p>
+      <div class="inline-actions">
+        <a class="button secondary" id="assign-more" href="./assign.html">Assign more learners</a>
+      </div>
+      <div class="table-wrap">
+        <table id="report-table">
           <thead>
             <tr>
               <th>Learner</th>
-              <th>Assignment</th>
+              <th>Status</th>
               <th>Score</th>
               <th>Completed</th>
               <th>Finished</th>
@@ -50,85 +60,126 @@
           <tbody></tbody>
         </table>
       </div>
+      <p id="detail-empty" class="muted" hidden>No learners assigned to this course yet.</p>
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./assets/tracking/config.js"></script>
+  <script src="./assets/tracking/subjects.js"></script>
   <script src="./assets/tracking/auth.js"></script>
   <script src="./assets/tracking/api.js"></script>
+  <script src="./assets/tracking/staff-chrome.js"></script>
   <script>
-
     function formatScore(row) {
       if (row.score == null || row.max_score == null) return "—";
       return `${row.score} / ${row.max_score}`;
     }
 
-    document.getElementById("sign-out").addEventListener("click", async () => {
-      await window.LearningAuth.signOut();
-      window.location.href = "./admin-login.html";
-    });
+    function pct(completed, assigned) {
+      if (!assigned) return "—";
+      return `${Math.round((completed / assigned) * 100)}%`;
+    }
 
     (async () => {
       const session = await window.LearningAuth.requireAdminSession("./dashboard.html");
       if (!session) return;
       const profile = await window.LearningAuth.getProfile();
-
       document.getElementById("user-line").textContent =
-        `Signed in as ${profile.email} (${profile.role})`;
-
-      const select = document.getElementById("course");
-      const courses = await window.LearningApi.listCourses();
-      for (const c of courses) {
-        const opt = document.createElement("option");
-        opt.value = c.slug;
-        opt.textContent = c.title;
-        select.appendChild(opt);
-      }
+        `Signed in as ${profile.email} (${profile.role}). Overview loads automatically — pick a row for learner detail.`;
 
       const params = new URLSearchParams(window.location.search);
-      if (params.get("course")) {
-        select.value = params.get("course");
+      let selectedSlug = params.get("course");
+      const overviewBody = document.querySelector("#overview-table tbody");
+      const detailCard = document.getElementById("detail-card");
+      const detailTitle = document.getElementById("detail-title");
+      const detailSummary = document.getElementById("detail-summary");
+      const detailTbody = document.querySelector("#report-table tbody");
+      const assignMore = document.getElementById("assign-more");
+      const loading = document.getElementById("report-loading");
+      const msg = document.getElementById("report-message");
+      const overviewCard = document.getElementById("overview-card");
+
+      const summaries = [];
+
+      try {
+        const courses = await window.LearningApi.listCourses();
+        const reports = await Promise.all(
+          courses.map((c) =>
+            window.LearningApi.fetchCourseReport(c.slug)
+              .then((report) => ({ course: c, rows: report.rows }))
+              .catch(() => ({ course: c, rows: [] })),
+          ),
+        );
+
+        for (const { course, rows } of reports) {
+          const assigned = rows.length;
+          const completed = rows.filter((r) => r.completed).length;
+          summaries.push({ course, rows, assigned, completed });
+        }
+
+        loading.hidden = true;
+        overviewCard.hidden = false;
+
+        for (const s of summaries) {
+          const tr = document.createElement("tr");
+          tr.dataset.slug = s.course.slug;
+          tr.innerHTML = `
+            <td>${s.course.title}</td>
+            <td>${s.assigned}</td>
+            <td>${s.completed}</td>
+            <td>${pct(s.completed, s.assigned)}</td>`;
+          tr.addEventListener("click", () => selectCourse(s.course.slug));
+          overviewBody.appendChild(tr);
+        }
+
+        if (!selectedSlug && summaries.length) {
+          selectedSlug = summaries[0].course.slug;
+        }
+        if (selectedSlug) selectCourse(selectedSlug);
+      } catch (err) {
+        loading.hidden = true;
+        msg.textContent = err.message || "Failed to load reports";
+        msg.hidden = false;
       }
 
-      document.getElementById("report-form").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        const slug = select.value;
-        const msg = document.getElementById("report-message");
-        const table = document.getElementById("report-table");
-        const tbody = table.querySelector("tbody");
-        msg.hidden = true;
-        tbody.innerHTML = "";
+      function selectCourse(slug) {
+        selectedSlug = slug;
+        history.replaceState(null, "", `?course=${encodeURIComponent(slug)}`);
 
-        try {
-          const report = await window.LearningApi.fetchCourseReport(slug);
-          for (const row of report.rows) {
-            const tr = document.createElement("tr");
-            tr.innerHTML = `
-              <td>${row.email}</td>
-              <td>${row.assignment_status}</td>
-              <td>${formatScore(row)}</td>
-              <td>${row.completed ? "Yes" : "No"}</td>
-              <td>${row.finished_at ? new Date(row.finished_at).toLocaleString() : "—"}</td>
-            `;
-            tbody.appendChild(tr);
-          }
-          table.hidden = report.rows.length === 0;
-          if (report.rows.length === 0) {
-            msg.textContent = "No assignees yet for this course.";
-            msg.className = "message muted";
-            msg.hidden = false;
-          }
-          history.replaceState(null, "", `?course=${encodeURIComponent(slug)}`);
-        } catch (err) {
-          msg.textContent = err.message || "Failed to load report";
-          msg.hidden = false;
-          table.hidden = true;
+        document.querySelectorAll("#overview-table tbody tr").forEach((tr) => {
+          tr.classList.toggle("is-selected", tr.dataset.slug === slug);
+        });
+
+        const summary = summaries.find((s) => s.course.slug === slug);
+        if (!summary) return;
+
+        detailCard.hidden = false;
+        detailTitle.textContent = summary.course.title;
+        detailSummary.textContent =
+          `${summary.completed} of ${summary.assigned} assigned learners completed this lesson.`;
+        assignMore.href = `./assign.html?course=${encodeURIComponent(slug)}`;
+
+        detailTbody.innerHTML = "";
+        const empty = document.getElementById("detail-empty");
+        if (!summary.rows.length) {
+          empty.hidden = false;
+          document.getElementById("report-table").hidden = true;
+          return;
         }
-      });
+        empty.hidden = true;
+        document.getElementById("report-table").hidden = false;
 
-      if (select.value) {
-        document.getElementById("report-form").requestSubmit();
+        for (const row of summary.rows) {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td>${row.email}</td>
+            <td>${row.assignment_status}</td>
+            <td>${formatScore(row)}</td>
+            <td>${row.completed ? "Yes" : "No"}</td>
+            <td>${row.finished_at ? new Date(row.finished_at).toLocaleString() : "—"}</td>`;
+          detailTbody.appendChild(tr);
+        }
       }
     })();
   </script>

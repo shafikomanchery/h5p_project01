@@ -3,33 +3,32 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Admin sign in | Online Cambridge School</title>
+  <title>Staff sign in | Online Cambridge School</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./assets/tracking/common.css">
 </head>
 <body>
+  <div id="staff-chrome-root"></div>
   <div class="layout">
-    <nav class="nav" aria-label="Site">
-      <a href="./index.html">Home</a>
-      <a href="./physics.html">Physics</a>
-    </nav>
+    <div class="page-hero">
+      <p class="eyebrow">Staff</p>
+      <h1>Sign in</h1>
+      <p class="lead">Teachers and admins use a school account to assign learners and view reports. Learners do <strong>not</strong> use this page — they enter email on the <a href="./index.html">public home page</a>.</p>
+    </div>
 
     <div class="card">
-      <h1>Admin sign in</h1>
-      <p class="muted">Password login for staff who manage assignments and reports.</p>
-
       <form id="admin-login-form">
         <p>
-          <label for="email">Email</label>
+          <label for="email">Work email</label>
           <input id="email" name="email" type="email" autocomplete="username" required>
         </p>
         <p>
           <label for="password">Password</label>
           <input id="password" name="password" type="password" autocomplete="current-password" required>
         </p>
-        <button type="submit">Sign in</button>
+        <button type="submit">Sign in to staff portal</button>
       </form>
 
       <p id="login-message" class="message" hidden role="status"></p>
@@ -38,11 +37,13 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="./assets/tracking/config.js"></script>
+  <script src="./assets/tracking/subjects.js"></script>
   <script src="./assets/tracking/auth.js"></script>
+  <script src="./assets/tracking/staff-chrome.js"></script>
   <script>
     (async () => {
       const params = new URLSearchParams(window.location.search);
-      const redirect = params.get("redirect") || "./assign.html";
+      const redirect = params.get("redirect") || "./staff.html";
       const emailParam = params.get("email");
       if (emailParam) {
         document.getElementById("email").value = emailParam;
@@ -66,7 +67,7 @@
           const ok = await window.LearningAuth.isAdminSession();
           if (!ok) {
             await window.LearningAuth.signOut();
-            throw new Error("This account does not have admin access.");
+            throw new Error("This account does not have staff access.");
           }
           sessionStorage.setItem("learning_gate_mode", "admin");
           window.location.replace(redirect);

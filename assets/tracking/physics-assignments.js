@@ -65,7 +65,7 @@
 
     if (admin && gate === "admin") {
       container.innerHTML =
-        `<li><p class="topic-description">Signed in as admin — open Reports or Assign, or browse all lessons below.</p></li>`;
+        `<li><p class="topic-description">Signed in as staff — open <a href="./staff.html">Staff home</a>, <a href="./dashboard.html">Reports</a>, or <a href="./assign.html">Assign</a>, or browse all lessons below.</p></li>`;
       return;
     }
 

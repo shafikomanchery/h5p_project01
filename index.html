@@ -23,8 +23,9 @@
         </span>
       </a>
       <nav class="site-nav" aria-label="Primary">
-        <a href="./physics.html">Physics hub</a>
-        <a href="./admin-login.html">Staff login</a>
+        <a href="./physics.html">Physics</a>
+        <a href="./admin-login.html?redirect=staff.html">Staff login</a>
+        <a href="./staff.html" data-admin-nav class="admin-nav-hidden">Staff home</a>
         <a href="./dashboard.html" data-admin-nav class="admin-nav-hidden">Reports</a>
         <a href="./assign.html" data-admin-nav class="admin-nav-hidden">Assign</a>
       </nav>
@@ -35,8 +36,9 @@
     <div class="page-hero">
       <p class="eyebrow">Welcome</p>
       <h1>Choose your subject</h1>
-      <p class="lead">Learners: enter your school email when prompted, then open <a href="./physics.html">Physics</a> for assigned interactive lessons.</p>
+      <p class="lead">Learners: enter your school email when prompted, then open your subject hub below. <a href="./physics.html">Physics</a> is live now; other subjects are coming soon.</p>
     </div>
+    <div id="subject-hub-strip" class="subject-hub-strip-wrap"></div>
     <nav class="subject-grid" aria-label="IGCSE subjects">
 
       <!-- Maths: geometric textile pattern -->
@@ -255,6 +257,8 @@
   <script src="./assets/tracking/auth.js"></script>
   <script src="./assets/tracking/api.js"></script>
   <script src="./assets/tracking/gate.js"></script>
+  <script src="./assets/tracking/subjects.js"></script>
+  <script src="./assets/tracking/staff-chrome.js"></script>
   <script src="./assets/tracking/gate-init.js"></script>
 </body>
 </html>

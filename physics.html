@@ -23,15 +23,19 @@
         </span>
       </a>
       <nav class="site-nav" aria-label="Primary">
-        <a href="./index.html">Subjects</a>
-        <a href="./physics.html" class="is-active">My courses</a>
-        <a href="./admin-login.html">Staff login</a>
+        <a href="./index.html">All subjects</a>
+        <a href="./physics.html" class="is-active">Physics hub</a>
+        <a href="./admin-login.html?redirect=staff.html">Staff login</a>
+        <a href="./staff.html" data-admin-nav class="admin-nav-hidden">Staff home</a>
         <a href="./dashboard.html" data-admin-nav class="admin-nav-hidden">Reports</a>
         <a href="./assign.html" data-admin-nav class="admin-nav-hidden">Assign</a>
         <a href="#" id="sign-out-link" data-admin-nav class="admin-nav-hidden">Sign out</a>
       </nav>
     </div>
   </header>
+  <div class="container">
+    <div id="subject-hub-strip" class="subject-hub-strip-wrap"></div>
+  </div>
 
   <!-- One embedded book illustration, reused by every topic. -->
   <svg width="0" height="0" style="position: absolute"
@@ -245,6 +249,8 @@
   <script src="./assets/tracking/auth.js"></script>
   <script src="./assets/tracking/api.js"></script>
   <script src="./assets/tracking/gate.js"></script>
+  <script src="./assets/tracking/subjects.js"></script>
+  <script src="./assets/tracking/staff-chrome.js"></script>
   <script src="./assets/tracking/physics-assignments.js"></script>
   <script src="./assets/tracking/session-guard.js"></script>
   <script>

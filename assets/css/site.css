@@ -497,3 +497,168 @@ svg {
     transform: none;
   }
 }
+
+/* Staff portal */
+.layout--wide {
+  width: min(64rem, calc(100% - 2rem));
+  margin-inline: auto;
+  padding-block: 2rem 3rem;
+}
+
+.section-heading {
+  margin: 2rem 0 1rem;
+  font-size: 1.15rem;
+}
+
+.action-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+}
+
+.action-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.action-card:hover {
+  border-color: #93c5fd;
+  box-shadow: var(--shadow-md);
+}
+
+.action-card h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.action-card p {
+  margin: 0;
+  flex: 1;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.action-card__cta {
+  color: var(--brand-hover);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.action-card--primary {
+  border-color: #bfdbfe;
+  background: linear-gradient(180deg, #fff 0%, var(--brand-soft) 100%);
+}
+
+.subject-hub-strip-wrap {
+  margin: 1rem 0 1.5rem;
+}
+
+.subject-hub-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.subject-hub-strip__label {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.hub-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.hub-chip:hover {
+  border-color: #93c5fd;
+  background: var(--brand-soft);
+}
+
+.hub-chip.is-active {
+  border-color: var(--brand-hover);
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.hub-pill {
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.hub-pill--soon {
+  color: #b45309;
+}
+
+.coming-soon-card {
+  text-align: center;
+  padding: 2.5rem 1.5rem;
+}
+
+.coming-soon-card .lead {
+  margin-inline: auto;
+}
+
+.staff-signout {
+  margin-top: 2rem;
+}
+
+/* Reports dashboard */
+.report-overview {
+  margin-top: 1.25rem;
+}
+
+.report-overview table tbody tr {
+  cursor: pointer;
+}
+
+.report-overview table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.report-overview table tbody tr.is-selected {
+  background: var(--brand-soft);
+}
+
+.report-detail {
+  margin-top: 1.5rem;
+}
+
+.report-detail h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.2rem;
+}
+
+.inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.inline-actions a.button {
+  margin-top: 0;
+}
